@@ -7,13 +7,32 @@ import { defineConfig } from "vite";
 import viteTsConfigPaths from "vite-tsconfig-paths";
 
 export default defineConfig(({ command }) => ({
+  server: {
+    port: 5173,
+    proxy: {
+      "/api/v1": {
+        target: "http://20.42.96.94",
+        changeOrigin: true,
+      },
+    },
+  },
   plugins: [
     viteTsConfigPaths(),
     tailwindcss(),
     tanstackStart({
       server: { entry: "server" },
     }),
-    ...(command === "build" ? [nitro()] : []),
+    ...(command === "build"
+      ? [
+          nitro({
+            routeRules: {
+              "/api/v1/**": {
+                proxy: "http://20.42.96.94/api/v1/**",
+              },
+            },
+          }),
+        ]
+      : []),
     viteReact(),
   ],
   resolve: {
