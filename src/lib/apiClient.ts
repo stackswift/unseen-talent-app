@@ -1,8 +1,7 @@
 import { apiBaseUrl, mocksEnabled } from "@/lib/env";
 import { useAuthStore } from "@/stores/authStore";
-import type { ApiErrorBody, AuthResponse, RefreshRequest } from "@/types/api";
 
-/** Normalised error for every failed API call. `status === 0` means the network failed. */
+/** Normalized error for every failed API call. `status === 0` indicates a network failure. */
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
@@ -25,7 +24,7 @@ export type Transport = (input: RequestInfo | URL, init?: RequestInit) => Promis
 
 let mockTransport: Promise<Transport> | null = null;
 
-/** Real `fetch`, or the in-browser mock handler layer (loaded on demand to keep initial JS lean). */
+/** Real `fetch`, or the optional in-browser mock handler when `VITE_ENABLE_MOCKS=true`. */
 export function getTransport(): Promise<Transport> {
   if (!mocksEnabled) return Promise.resolve((input, init) => fetch(input, init));
   mockTransport ??= import("@/mocks/handlers").then((m) => m.mockFetch);
@@ -36,84 +35,57 @@ export const apiUrl = (path: string): string => `${apiBaseUrl}${path}`;
 
 interface RequestOptions {
   body?: unknown;
-  signal?: AbortSignal;
-  /** Skip the bearer header and the 401 refresh flow (auth endpoints). */
-  skipAuth?: boolean;
-}
-
-async function send(
-  method: string,
-  path: string,
-  opts: RequestOptions,
-  token: string | null,
-): Promise<Response> {
-  const headers = new Headers({ Accept: "application/json" });
-  const init: RequestInit = { method, headers };
-  if (opts.body instanceof FormData) {
-    init.body = opts.body;
-  } else if (opts.body !== undefined) {
-    headers.set("Content-Type", "application/json");
-    init.body = JSON.stringify(opts.body);
-  }
-  if (token && !opts.skipAuth) headers.set("Authorization", `Bearer ${token}`);
-  if (opts.signal) init.signal = opts.signal;
-
-  const transport = await getTransport();
-  try {
-    return await transport(apiUrl(path), init);
-  } catch (err) {
-    if (err instanceof DOMException && err.name === "AbortError") throw err;
-    throw new ApiError(0, "NETWORK_ERROR", "Can't reach the server. Check your connection.");
-  }
-}
-
-function isErrorBody(value: unknown): value is ApiErrorBody {
-  if (typeof value !== "object" || value === null || !("error" in value)) return false;
-  const inner = value.error;
-  return (
-    typeof inner === "object" &&
-    inner !== null &&
-    "code" in inner &&
-    typeof inner.code === "string" &&
-    "message" in inner &&
-    typeof inner.message === "string"
-  );
+  signal?: AbortSignal | undefined;
+  skipAuth?: boolean | undefined;
 }
 
 async function toApiError(res: Response): Promise<ApiError> {
-  let parsed: unknown = null;
+  let code = `HTTP_${res.status}`;
+  let message = res.statusText || `Request failed (${res.status}).`;
+  let details: unknown = null;
+
   try {
-    parsed = await res.json();
-  } catch {
-    // non-JSON error body
-  }
-  if (isErrorBody(parsed)) {
-    return new ApiError(res.status, parsed.error.code, parsed.error.message, parsed.error.details);
-  }
-  return new ApiError(res.status, `HTTP_${res.status}`, `Request failed (${res.status}).`);
-}
+    const contentType = res.headers.get("content-type") ?? "";
+    if (contentType.includes("application/json")) {
+      const payload = (await res.json()) as Record<string, unknown>;
+      details = payload;
 
-let refreshInFlight: Promise<boolean> | null = null;
+      // Go Core format: { error: "message" }
+      if (typeof payload["error"] === "string") {
+        message = payload["error"];
+      } else if (typeof payload["error"] === "object" && payload["error"] !== null) {
+        const inner = payload["error"] as Record<string, unknown>;
+        if (typeof inner["code"] === "string") code = inner["code"];
+        if (typeof inner["message"] === "string") message = inner["message"];
+      }
 
-/** Single-flight token refresh: concurrent 401s share one refresh call. */
-function refreshSession(): Promise<boolean> {
-  refreshInFlight ??= (async () => {
-    const { refreshToken } = useAuthStore.getState();
-    if (!refreshToken) return false;
-    try {
-      const body: RefreshRequest = { refresh_token: refreshToken };
-      const res = await send("POST", "/api/v1/auth/refresh", { body, skipAuth: true }, null);
-      if (!res.ok) return false;
-      const data = (await res.json()) as AuthResponse;
-      useAuthStore.getState().setSession(data);
-      return true;
-    } catch {
-      return false;
+      // FastAPI format: { detail: "message" | [{ msg: "..." }] }
+      if (typeof payload["detail"] === "string") {
+        message = payload["detail"];
+      } else if (Array.isArray(payload["detail"])) {
+        const msgs = payload["detail"]
+          .map((item) =>
+            typeof item === "object" && item !== null && "msg" in item
+              ? String((item as { msg?: unknown }).msg ?? "")
+              : "",
+          )
+          .filter(Boolean);
+        if (msgs.length > 0) message = msgs.join("; ");
+      }
+
+      if (typeof payload["code"] === "string") code = payload["code"];
+      if (typeof payload["message"] === "string" && typeof payload["error"] !== "string") {
+        message = payload["message"];
+      }
+    } else {
+      const text = (await res.text()).trim();
+      if (text) message = text.slice(0, 240);
     }
-  })().finally(() => {
-    refreshInFlight = null;
-  });
-  return refreshInFlight;
+  } catch {
+    // Keep fallback status message
+  }
+
+  return new ApiError(res.status, code, message, details);
 }
 
 export async function request<T>(
@@ -121,15 +93,35 @@ export async function request<T>(
   path: string,
   opts: RequestOptions = {},
 ): Promise<T> {
-  let res = await send(method, path, opts, useAuthStore.getState().accessToken);
+  const headers = new Headers({ Accept: "application/json" });
+  const init: RequestInit = { method, headers };
+
+  if (opts.body instanceof FormData) {
+    init.body = opts.body;
+  } else if (opts.body !== undefined) {
+    headers.set("Content-Type", "application/json");
+    init.body = JSON.stringify(opts.body);
+  }
+
+  const token = useAuthStore.getState().session?.access_token;
+  if (token && !opts.skipAuth) {
+    headers.set("Authorization", `Bearer ${token}`);
+  }
+
+  if (opts.signal) init.signal = opts.signal;
+
+  const transport = await getTransport();
+  let res: Response;
+  try {
+    res = await transport(apiUrl(path), init);
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "AbortError") throw err;
+    throw new ApiError(0, "NETWORK_ERROR", "Can't reach the server. Check your connection.");
+  }
 
   if (res.status === 401 && !opts.skipAuth) {
-    const refreshed = await refreshSession();
-    if (!refreshed) {
-      useAuthStore.getState().clear();
-      throw new ApiError(401, "UNAUTHENTICATED", "Your session has ended. Please sign in again.");
-    }
-    res = await send(method, path, opts, useAuthStore.getState().accessToken);
+    useAuthStore.getState().clear();
+    throw new ApiError(401, "UNAUTHENTICATED", "Your session expired. Please sign in again.");
   }
 
   if (!res.ok) throw await toApiError(res);
@@ -146,5 +138,7 @@ export const api = {
 };
 
 export function errorMessage(err: unknown, fallback = "Something went wrong."): string {
-  return err instanceof ApiError ? err.message : fallback;
+  if (err instanceof ApiError) return err.message;
+  if (err instanceof Error && err.message) return err.message;
+  return fallback;
 }

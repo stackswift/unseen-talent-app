@@ -10,33 +10,209 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as CandidateRouteRouteImport } from './routes/candidate/route'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as RecruiterRouteRouteImport } from './routes/recruiter/route'
+import { Route as RegisterRouteImport } from './routes/register'
+import { Route as CandidateIndexRouteImport } from './routes/candidate/index'
+import { Route as CandidateInvitesRouteImport } from './routes/candidate/invites'
+import { Route as CandidateOnboardingRouteImport } from './routes/candidate/onboarding'
+import { Route as RecruiterIndexRouteImport } from './routes/recruiter/index'
+import { Route as CandidatePrepVacancyIdRouteImport } from './routes/candidate/prep/$vacancyId'
+import { Route as CandidateReportSessionIdRouteImport } from './routes/candidate/report/$sessionId'
+import { Route as RecruiterVacanciesNewRouteImport } from './routes/recruiter/vacancies/new'
+import { Route as CandidateAssessmentSessionIdIndexRouteImport } from './routes/candidate/assessment/$sessionId/index'
+import { Route as CandidateAssessmentSessionIdGradingRouteImport } from './routes/candidate/assessment/$sessionId/grading'
+import { Route as RecruiterVacanciesVacancyIdRankingsRouteImport } from './routes/recruiter/vacancies/$vacancyId/rankings'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CandidateRouteRoute = CandidateRouteRouteImport.update({
+  id: '/candidate',
+  path: '/candidate',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RecruiterRouteRoute = RecruiterRouteRouteImport.update({
+  id: '/recruiter',
+  path: '/recruiter',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RegisterRoute = RegisterRouteImport.update({
+  id: '/register',
+  path: '/register',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CandidateIndexRoute = CandidateIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => CandidateRouteRoute,
+} as any)
+const CandidateInvitesRoute = CandidateInvitesRouteImport.update({
+  id: '/invites',
+  path: '/invites',
+  getParentRoute: () => CandidateRouteRoute,
+} as any)
+const CandidateOnboardingRoute = CandidateOnboardingRouteImport.update({
+  id: '/onboarding',
+  path: '/onboarding',
+  getParentRoute: () => CandidateRouteRoute,
+} as any)
+const RecruiterIndexRoute = RecruiterIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => RecruiterRouteRoute,
+} as any)
+const CandidatePrepVacancyIdRoute = CandidatePrepVacancyIdRouteImport.update({
+  id: '/prep/$vacancyId',
+  path: '/prep/$vacancyId',
+  getParentRoute: () => CandidateRouteRoute,
+} as any)
+const CandidateReportSessionIdRoute =
+  CandidateReportSessionIdRouteImport.update({
+    id: '/report/$sessionId',
+    path: '/report/$sessionId',
+    getParentRoute: () => CandidateRouteRoute,
+  } as any)
+const RecruiterVacanciesNewRoute = RecruiterVacanciesNewRouteImport.update({
+  id: '/vacancies/new',
+  path: '/vacancies/new',
+  getParentRoute: () => RecruiterRouteRoute,
+} as any)
+const CandidateAssessmentSessionIdIndexRoute =
+  CandidateAssessmentSessionIdIndexRouteImport.update({
+    id: '/assessment/$sessionId/',
+    path: '/assessment/$sessionId/',
+    getParentRoute: () => CandidateRouteRoute,
+  } as any)
+const CandidateAssessmentSessionIdGradingRoute =
+  CandidateAssessmentSessionIdGradingRouteImport.update({
+    id: '/assessment/$sessionId/grading',
+    path: '/assessment/$sessionId/grading',
+    getParentRoute: () => CandidateRouteRoute,
+  } as any)
+const RecruiterVacanciesVacancyIdRankingsRoute =
+  RecruiterVacanciesVacancyIdRankingsRouteImport.update({
+    id: '/vacancies/$vacancyId/rankings',
+    path: '/vacancies/$vacancyId/rankings',
+    getParentRoute: () => RecruiterRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/candidate': typeof CandidateRouteRouteWithChildren
+  '/recruiter': typeof RecruiterRouteRouteWithChildren
+  '/login': typeof LoginRoute
+  '/register': typeof RegisterRoute
+  '/candidate/invites': typeof CandidateInvitesRoute
+  '/candidate/onboarding': typeof CandidateOnboardingRoute
+  '/candidate/': typeof CandidateIndexRoute
+  '/recruiter/': typeof RecruiterIndexRoute
+  '/candidate/prep/$vacancyId': typeof CandidatePrepVacancyIdRoute
+  '/candidate/report/$sessionId': typeof CandidateReportSessionIdRoute
+  '/recruiter/vacancies/new': typeof RecruiterVacanciesNewRoute
+  '/candidate/assessment/$sessionId/grading': typeof CandidateAssessmentSessionIdGradingRoute
+  '/recruiter/vacancies/$vacancyId/rankings': typeof RecruiterVacanciesVacancyIdRankingsRoute
+  '/candidate/assessment/$sessionId/': typeof CandidateAssessmentSessionIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/login': typeof LoginRoute
+  '/register': typeof RegisterRoute
+  '/candidate/invites': typeof CandidateInvitesRoute
+  '/candidate/onboarding': typeof CandidateOnboardingRoute
+  '/candidate': typeof CandidateIndexRoute
+  '/recruiter': typeof RecruiterIndexRoute
+  '/candidate/prep/$vacancyId': typeof CandidatePrepVacancyIdRoute
+  '/candidate/report/$sessionId': typeof CandidateReportSessionIdRoute
+  '/recruiter/vacancies/new': typeof RecruiterVacanciesNewRoute
+  '/candidate/assessment/$sessionId/grading': typeof CandidateAssessmentSessionIdGradingRoute
+  '/recruiter/vacancies/$vacancyId/rankings': typeof RecruiterVacanciesVacancyIdRankingsRoute
+  '/candidate/assessment/$sessionId': typeof CandidateAssessmentSessionIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/candidate': typeof CandidateRouteRouteWithChildren
+  '/recruiter': typeof RecruiterRouteRouteWithChildren
+  '/login': typeof LoginRoute
+  '/register': typeof RegisterRoute
+  '/candidate/invites': typeof CandidateInvitesRoute
+  '/candidate/onboarding': typeof CandidateOnboardingRoute
+  '/candidate/': typeof CandidateIndexRoute
+  '/recruiter/': typeof RecruiterIndexRoute
+  '/candidate/prep/$vacancyId': typeof CandidatePrepVacancyIdRoute
+  '/candidate/report/$sessionId': typeof CandidateReportSessionIdRoute
+  '/recruiter/vacancies/new': typeof RecruiterVacanciesNewRoute
+  '/candidate/assessment/$sessionId/grading': typeof CandidateAssessmentSessionIdGradingRoute
+  '/recruiter/vacancies/$vacancyId/rankings': typeof RecruiterVacanciesVacancyIdRankingsRoute
+  '/candidate/assessment/$sessionId/': typeof CandidateAssessmentSessionIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/candidate'
+    | '/recruiter'
+    | '/login'
+    | '/register'
+    | '/candidate/invites'
+    | '/candidate/onboarding'
+    | '/candidate/'
+    | '/recruiter/'
+    | '/candidate/prep/$vacancyId'
+    | '/candidate/report/$sessionId'
+    | '/recruiter/vacancies/new'
+    | '/candidate/assessment/$sessionId/grading'
+    | '/recruiter/vacancies/$vacancyId/rankings'
+    | '/candidate/assessment/$sessionId/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/login'
+    | '/register'
+    | '/candidate/invites'
+    | '/candidate/onboarding'
+    | '/candidate'
+    | '/recruiter'
+    | '/candidate/prep/$vacancyId'
+    | '/candidate/report/$sessionId'
+    | '/recruiter/vacancies/new'
+    | '/candidate/assessment/$sessionId/grading'
+    | '/recruiter/vacancies/$vacancyId/rankings'
+    | '/candidate/assessment/$sessionId'
+  id:
+    | '__root__'
+    | '/'
+    | '/candidate'
+    | '/recruiter'
+    | '/login'
+    | '/register'
+    | '/candidate/invites'
+    | '/candidate/onboarding'
+    | '/candidate/'
+    | '/recruiter/'
+    | '/candidate/prep/$vacancyId'
+    | '/candidate/report/$sessionId'
+    | '/recruiter/vacancies/new'
+    | '/candidate/assessment/$sessionId/grading'
+    | '/recruiter/vacancies/$vacancyId/rankings'
+    | '/candidate/assessment/$sessionId/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  CandidateRouteRoute: typeof CandidateRouteRouteWithChildren
+  RecruiterRouteRoute: typeof RecruiterRouteRouteWithChildren
+  LoginRoute: typeof LoginRoute
+  RegisterRoute: typeof RegisterRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +224,156 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/candidate': {
+      id: '/candidate'
+      path: '/candidate'
+      fullPath: '/candidate'
+      preLoaderRoute: typeof CandidateRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/recruiter': {
+      id: '/recruiter'
+      path: '/recruiter'
+      fullPath: '/recruiter'
+      preLoaderRoute: typeof RecruiterRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/register': {
+      id: '/register'
+      path: '/register'
+      fullPath: '/register'
+      preLoaderRoute: typeof RegisterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/candidate/': {
+      id: '/candidate/'
+      path: '/'
+      fullPath: '/candidate/'
+      preLoaderRoute: typeof CandidateIndexRouteImport
+      parentRoute: typeof CandidateRouteRoute
+    }
+    '/candidate/invites': {
+      id: '/candidate/invites'
+      path: '/invites'
+      fullPath: '/candidate/invites'
+      preLoaderRoute: typeof CandidateInvitesRouteImport
+      parentRoute: typeof CandidateRouteRoute
+    }
+    '/candidate/onboarding': {
+      id: '/candidate/onboarding'
+      path: '/onboarding'
+      fullPath: '/candidate/onboarding'
+      preLoaderRoute: typeof CandidateOnboardingRouteImport
+      parentRoute: typeof CandidateRouteRoute
+    }
+    '/recruiter/': {
+      id: '/recruiter/'
+      path: '/'
+      fullPath: '/recruiter/'
+      preLoaderRoute: typeof RecruiterIndexRouteImport
+      parentRoute: typeof RecruiterRouteRoute
+    }
+    '/candidate/prep/$vacancyId': {
+      id: '/candidate/prep/$vacancyId'
+      path: '/prep/$vacancyId'
+      fullPath: '/candidate/prep/$vacancyId'
+      preLoaderRoute: typeof CandidatePrepVacancyIdRouteImport
+      parentRoute: typeof CandidateRouteRoute
+    }
+    '/candidate/report/$sessionId': {
+      id: '/candidate/report/$sessionId'
+      path: '/report/$sessionId'
+      fullPath: '/candidate/report/$sessionId'
+      preLoaderRoute: typeof CandidateReportSessionIdRouteImport
+      parentRoute: typeof CandidateRouteRoute
+    }
+    '/recruiter/vacancies/new': {
+      id: '/recruiter/vacancies/new'
+      path: '/vacancies/new'
+      fullPath: '/recruiter/vacancies/new'
+      preLoaderRoute: typeof RecruiterVacanciesNewRouteImport
+      parentRoute: typeof RecruiterRouteRoute
+    }
+    '/candidate/assessment/$sessionId/': {
+      id: '/candidate/assessment/$sessionId/'
+      path: '/assessment/$sessionId'
+      fullPath: '/candidate/assessment/$sessionId/'
+      preLoaderRoute: typeof CandidateAssessmentSessionIdIndexRouteImport
+      parentRoute: typeof CandidateRouteRoute
+    }
+    '/candidate/assessment/$sessionId/grading': {
+      id: '/candidate/assessment/$sessionId/grading'
+      path: '/assessment/$sessionId/grading'
+      fullPath: '/candidate/assessment/$sessionId/grading'
+      preLoaderRoute: typeof CandidateAssessmentSessionIdGradingRouteImport
+      parentRoute: typeof CandidateRouteRoute
+    }
+    '/recruiter/vacancies/$vacancyId/rankings': {
+      id: '/recruiter/vacancies/$vacancyId/rankings'
+      path: '/vacancies/$vacancyId/rankings'
+      fullPath: '/recruiter/vacancies/$vacancyId/rankings'
+      preLoaderRoute: typeof RecruiterVacanciesVacancyIdRankingsRouteImport
+      parentRoute: typeof RecruiterRouteRoute
+    }
   }
 }
 
+interface CandidateRouteRouteChildren {
+  CandidateInvitesRoute: typeof CandidateInvitesRoute
+  CandidateOnboardingRoute: typeof CandidateOnboardingRoute
+  CandidateIndexRoute: typeof CandidateIndexRoute
+  CandidatePrepVacancyIdRoute: typeof CandidatePrepVacancyIdRoute
+  CandidateReportSessionIdRoute: typeof CandidateReportSessionIdRoute
+  CandidateAssessmentSessionIdGradingRoute: typeof CandidateAssessmentSessionIdGradingRoute
+  CandidateAssessmentSessionIdIndexRoute: typeof CandidateAssessmentSessionIdIndexRoute
+}
+
+const CandidateRouteRouteChildren: CandidateRouteRouteChildren = {
+  CandidateInvitesRoute: CandidateInvitesRoute,
+  CandidateOnboardingRoute: CandidateOnboardingRoute,
+  CandidateIndexRoute: CandidateIndexRoute,
+  CandidatePrepVacancyIdRoute: CandidatePrepVacancyIdRoute,
+  CandidateReportSessionIdRoute: CandidateReportSessionIdRoute,
+  CandidateAssessmentSessionIdGradingRoute:
+    CandidateAssessmentSessionIdGradingRoute,
+  CandidateAssessmentSessionIdIndexRoute:
+    CandidateAssessmentSessionIdIndexRoute,
+}
+
+const CandidateRouteRouteWithChildren = CandidateRouteRoute._addFileChildren(
+  CandidateRouteRouteChildren,
+)
+
+interface RecruiterRouteRouteChildren {
+  RecruiterIndexRoute: typeof RecruiterIndexRoute
+  RecruiterVacanciesNewRoute: typeof RecruiterVacanciesNewRoute
+  RecruiterVacanciesVacancyIdRankingsRoute: typeof RecruiterVacanciesVacancyIdRankingsRoute
+}
+
+const RecruiterRouteRouteChildren: RecruiterRouteRouteChildren = {
+  RecruiterIndexRoute: RecruiterIndexRoute,
+  RecruiterVacanciesNewRoute: RecruiterVacanciesNewRoute,
+  RecruiterVacanciesVacancyIdRankingsRoute:
+    RecruiterVacanciesVacancyIdRankingsRoute,
+}
+
+const RecruiterRouteRouteWithChildren = RecruiterRouteRoute._addFileChildren(
+  RecruiterRouteRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  CandidateRouteRoute: CandidateRouteRouteWithChildren,
+  RecruiterRouteRoute: RecruiterRouteRouteWithChildren,
+  LoginRoute: LoginRoute,
+  RegisterRoute: RegisterRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
