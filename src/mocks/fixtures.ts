@@ -181,6 +181,7 @@ export const DEMO_SCORECARD: ScorecardReportResponse = {
 };
 
 export const DEMO_VACANCY: VacancyRecord = {
+  id: DEMO_VACANCY_ID,
   vacancy_id: DEMO_VACANCY_ID,
   company_name: "Kiranaloop",
   title: "Backend Engineer — Payments Platform",
@@ -302,6 +303,6 @@ export function createDemoSession(sessionId: string): AssessmentSessionState {
     current_turn: 1,
     min_turns: 5,
     max_turns: 8,
-    turns: [DEMO_TRANSCRIPT[0]!],
+    turns: [{ ...DEMO_TRANSCRIPT[0]!, answer_text: null }],
   };
 }

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { api, errorMessage } from "@/lib/apiClient";
 import { pageHead } from "@/lib/head";
 import { DIMENSION_LABELS, TRACK_LABELS, scoreLabel } from "@/lib/rubric";
+import { isValidId } from "@/lib/vacancies";
 import { EMPTY_TASKS, useCoachChecklistStore } from "@/stores/coachChecklistStore";
 import type { ScorecardReportResponse } from "@/types/api";
 
@@ -35,6 +36,11 @@ function ScorecardPage() {
     setReport(null);
     setActiveTurn(null);
     setActiveQuote(undefined);
+    if (!isValidId(sessionId)) {
+      setLoading(false);
+      setError("Invalid assessment session link.");
+      return;
+    }
     api
       .get<ScorecardReportResponse>(`/api/v1/assessments/${encodeURIComponent(sessionId)}/report`)
       .then((res) => {

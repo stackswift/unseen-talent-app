@@ -18,6 +18,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { api, errorMessage } from "@/lib/apiClient";
 import { pageHead } from "@/lib/head";
 import { DIMENSION_LABELS } from "@/lib/rubric";
+import { isValidId } from "@/lib/vacancies";
 import { clearDraft, getDraftStore } from "@/stores/draftStore";
 import type {
   AssessmentSessionState,
@@ -63,6 +64,11 @@ function InterviewRoomPage() {
     setLoading(true);
     setError(null);
     setSession(null);
+    if (!isValidId(sessionId)) {
+      setLoading(false);
+      setError("Invalid assessment session link.");
+      return;
+    }
     api
       .get<AssessmentSessionState>(`/api/v1/assessments/${encodeURIComponent(sessionId)}`)
       .then((res) => {

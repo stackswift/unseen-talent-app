@@ -1,6 +1,6 @@
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { AlertCircle, Eye, EyeOff, Loader2 } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
 import { AppShell } from "@/components/app/AppShell";
 import { Button } from "@/components/ui/button";
@@ -12,15 +12,28 @@ import { homePathForRole, useAuthStore } from "@/stores/authStore";
 import type { AuthSession, LoginRequest } from "@/types/api";
 
 export const Route = createFileRoute("/login")({
+  validateSearch: (search: Record<string, unknown>): { email?: string } => {
+    const e = search["email"];
+    if (typeof e === "string" && e.trim()) return { email: e.trim() };
+    return {};
+  },
   head: () => pageHead("Sign In", "Sign in to your Unseen Talent workspace."),
   component: LoginPage,
 });
 
 function LoginPage() {
+  const search = Route.useSearch();
   const navigate = useNavigate();
   const setSession = useAuthStore((s) => s.setSession);
 
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(search.email ?? "");
+
+  useEffect(() => {
+    if (search.email) {
+      const nextEmail = search.email;
+      setEmail((prev) => (prev !== nextEmail ? nextEmail : prev));
+    }
+  }, [search.email]);
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [emailError, setEmailError] = useState<string | null>(null);

@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { AlertCircle, ArrowLeft, Loader2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
@@ -11,6 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { api, errorMessage } from "@/lib/apiClient";
 import { pageHead } from "@/lib/head";
 import { DEFAULT_RUBRIC_WEIGHTS, TRACK_LABELS, TRACK_ORDER } from "@/lib/rubric";
+import { isValidId, unwrapCreatedVacancy } from "@/lib/vacancies";
 import type { CreateVacancyRequest, RoleTrack, RubricWeightsMap, VacancyRecord } from "@/types/api";
 
 export const Route = createFileRoute("/recruiter/vacancies/new")({
@@ -28,6 +30,7 @@ function parseCommaList(raw: string): string[] {
 
 function NewVacancyPage() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
   const [title, setTitle] = useState("");
   const [roleTrack, setRoleTrack] = useState<RoleTrack>("BACKEND");
@@ -69,12 +72,13 @@ function NewVacancyPage() {
         "/api/v1/vacancies",
         payload,
       );
-      const created = "vacancy" in res && res.vacancy ? res.vacancy : (res as VacancyRecord);
+      const created = unwrapCreatedVacancy(res);
+      void queryClient.invalidateQueries({ queryKey: ["vacancies"] });
       toast.success("Vacancy published and rankings initialized.");
-      if (created?.vacancy_id) {
+      if (created && isValidId(created.id)) {
         void navigate({
           to: "/recruiter/vacancies/$vacancyId/rankings",
-          params: { vacancyId: created.vacancy_id },
+          params: { vacancyId: created.id },
         });
       } else {
         void navigate({ to: "/recruiter" });

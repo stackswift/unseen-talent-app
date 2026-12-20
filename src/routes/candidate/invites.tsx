@@ -23,6 +23,7 @@ import {
 import { api, errorMessage } from "@/lib/apiClient";
 import { pageHead } from "@/lib/head";
 import { SHORTLIST_LABELS, TRACK_LABELS, formatPercent, formatRelativeDate } from "@/lib/rubric";
+import { isValidId, resolveEntityId } from "@/lib/vacancies";
 import type { CandidateInviteItem, ConsentRevealRequest, ConsentRevealResponse } from "@/types/api";
 
 export const Route = createFileRoute("/candidate/invites")({
@@ -46,7 +47,12 @@ function InvitesPage() {
       .get<CandidateInviteItem[] | { invites?: CandidateInviteItem[] }>("/api/v1/reveals/invites")
       .then((res) => {
         if (!active) return;
-        const list = Array.isArray(res) ? res : (res.invites ?? []);
+        const rawList = Array.isArray(res) ? res : (res.invites ?? []);
+        const list = rawList.map((item) => {
+          const rec = item as unknown as Record<string, unknown>;
+          const inviteId = resolveEntityId(rec, "invite_id") || item.invite_id;
+          return { ...item, invite_id: inviteId };
+        });
         setInvites(list);
       })
       .catch((err: unknown) => {
@@ -61,7 +67,7 @@ function InvitesPage() {
   }, []);
 
   const handleConsentReveal = async () => {
-    if (!selected) return;
+    if (!selected || !isValidId(selected.invite_id)) return;
     setConsenting(true);
     try {
       const payload: ConsentRevealRequest = {
@@ -189,7 +195,7 @@ function InvitesPage() {
                 )}
 
                 <div className="flex flex-wrap items-center gap-3 border-t border-border pt-4">
-                  {inv.jd_prep_unlocked && (
+                  {inv.jd_prep_unlocked && isValidId(inv.vacancy_id) && (
                     <Button asChild variant="outline">
                       <Link to="/candidate/prep/$vacancyId" params={{ vacancyId: inv.vacancy_id }}>
                         <BookOpenCheck className="h-4 w-4" />

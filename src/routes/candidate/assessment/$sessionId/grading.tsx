@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { pageHead } from "@/lib/head";
 import { GRADING_STAGE_ORDER } from "@/lib/rubric";
 import { subscribeToAssessmentEvents, type EventsTransport } from "@/lib/sseClient";
+import { isValidId } from "@/lib/vacancies";
 import type { GradingStage } from "@/types/api";
 
 export const Route = createFileRoute("/candidate/assessment/$sessionId/grading")({
@@ -29,6 +30,12 @@ function GradingWaitingRoomPage() {
     setFailed(false);
     setCurrentStage("GRADING_QUEUED");
     setMessage("Transcript sealed & queued for blind evaluation…");
+
+    if (!isValidId(sessionId)) {
+      setFailed(true);
+      setMessage("Invalid assessment session link.");
+      return;
+    }
 
     const unsubscribe = subscribeToAssessmentEvents(sessionId, {
       onTransportChange: setTransport,

@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { ApiError, api, errorMessage } from "@/lib/apiClient";
 import { pageHead } from "@/lib/head";
 import { TRACK_LABELS, TRACK_ORDER } from "@/lib/rubric";
+import { isValidId, resolveEntityId } from "@/lib/vacancies";
 import type {
   AssessmentSessionState,
   BlindProfileResponse,
@@ -108,9 +109,17 @@ function OnboardingPage() {
     try {
       const payload: StartAssessmentRequest = { role_track: track };
       const session = await api.post<AssessmentSessionState>("/api/v1/assessments/start", payload);
+      const sessionId = resolveEntityId(
+        session as unknown as Record<string, unknown>,
+        "session_id",
+      );
+      if (!isValidId(sessionId)) {
+        setError("Assessment session could not be initialized. Please try again.");
+        return;
+      }
       void navigate({
         to: "/candidate/assessment/$sessionId",
-        params: { sessionId: session.session_id },
+        params: { sessionId },
       });
     } catch (err) {
       setError(errorMessage(err, "Could not start assessment session."));

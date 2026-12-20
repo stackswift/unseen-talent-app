@@ -10,6 +10,7 @@ import { api, errorMessage } from "@/lib/apiClient";
 import { pageHead } from "@/lib/head";
 import { evaluatePrepLocally, synthesizePrepPackFromInvite } from "@/lib/prepFallback";
 import { DIMENSION_LABELS, TRACK_LABELS, scoreLabel } from "@/lib/rubric";
+import { isValidId } from "@/lib/vacancies";
 import type { CandidateInviteItem, JdMockPrepPack, JdPrepAttemptFeedback } from "@/types/api";
 
 export const Route = createFileRoute("/candidate/prep/$vacancyId")({
@@ -34,6 +35,12 @@ function JdPrepPage() {
     setPack(null);
     setDrafts({});
     setFeedback({});
+
+    if (!isValidId(vacancyId)) {
+      setLoading(false);
+      setError("Invalid vacancy link.");
+      return;
+    }
 
     api
       .get<JdMockPrepPack>(`/api/v1/prep/${encodeURIComponent(vacancyId)}`)

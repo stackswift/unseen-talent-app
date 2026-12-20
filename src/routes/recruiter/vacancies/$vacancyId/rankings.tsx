@@ -1,3 +1,4 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import {
   AlertCircle,
@@ -46,6 +47,7 @@ import {
   formatRelativeDate,
   scoreLabel,
 } from "@/lib/rubric";
+import { isValidId, normalizeVacancy, resolveEntityId } from "@/lib/vacancies";
 import type {
   CandidateEvidenceBundle,
   RankedCandidateRow,
@@ -61,11 +63,37 @@ export const Route = createFileRoute("/recruiter/vacancies/$vacancyId/rankings")
 
 function RankingsPage() {
   const { vacancyId } = Route.useParams();
+  const queryClient = useQueryClient();
+  const validVacancyId = isValidId(vacancyId);
 
-  const [vacancy, setVacancy] = useState<VacancyRecord | null>(null);
-  const [rows, setRows] = useState<RankedCandidateRow[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const rankingsQuery = useQuery({
+    queryKey: ["rankings", vacancyId],
+    queryFn: async () => {
+      const res = await api.get<{
+        vacancy?: unknown;
+        rankings?: RankedCandidateRow[] | null;
+        candidates?: RankedCandidateRow[] | null;
+      }>(`/api/v1/vacancies/${encodeURIComponent(vacancyId)}/rankings`);
+      const rawRows = Array.isArray(res) ? res : (res.rankings ?? res.candidates ?? []);
+      const normalizedRows = rawRows.map((r) => {
+        const rec = r as unknown as Record<string, unknown>;
+        const cid = resolveEntityId(rec, "candidate_id") || r.candidate_id;
+        return { ...r, candidate_id: cid };
+      });
+      return {
+        vacancy: res && !Array.isArray(res) ? normalizeVacancy(res.vacancy) : null,
+        rows: normalizedRows,
+      };
+    },
+    enabled: Boolean(vacancyId) && validVacancyId,
+  });
+
+  const vacancy: VacancyRecord | null = rankingsQuery.data?.vacancy ?? null;
+  const rows: RankedCandidateRow[] = rankingsQuery.data?.rows ?? [];
+  const loading = validVacancyId && rankingsQuery.isLoading;
+  const error = rankingsQuery.error
+    ? errorMessage(rankingsQuery.error, "Could not load candidate rankings.")
+    : null;
 
   // Evidence Drawer state
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -92,35 +120,8 @@ function RankingsPage() {
     };
   }, []);
 
-  useEffect(() => {
-    let active = true;
-    setLoading(true);
-    setError(null);
-    setVacancy(null);
-    setRows([]);
-    api
-      .get<{
-        vacancy?: VacancyRecord;
-        candidates?: RankedCandidateRow[];
-        rankings?: RankedCandidateRow[];
-      }>(`/api/v1/vacancies/${encodeURIComponent(vacancyId)}/rankings`)
-      .then((res) => {
-        if (!active) return;
-        if (res.vacancy) setVacancy(res.vacancy);
-        setRows(res.candidates ?? res.rankings ?? []);
-      })
-      .catch((err: unknown) => {
-        if (active) setError(errorMessage(err, "Could not load candidate rankings."));
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [vacancyId]);
-
   const openEvidence = async (row: RankedCandidateRow) => {
+    if (!validVacancyId || !isValidId(row.candidate_id)) return;
     const reqId = ++evidenceReqIdRef.current;
     setDrawerOpen(true);
     setDrawerTab("rubric");
@@ -144,6 +145,7 @@ function RankingsPage() {
   };
 
   const handleShortlist = async (candidateId: string) => {
+    if (!validVacancyId || !isValidId(candidateId)) return;
     setShortlisting(true);
     try {
       const payload: ShortlistCandidateRequest = { unlock_jd_prep: true };
@@ -151,16 +153,24 @@ function RankingsPage() {
         `/api/v1/vacancies/${encodeURIComponent(vacancyId)}/shortlist/${encodeURIComponent(candidateId)}`,
         payload,
       );
-      setRows((prev) =>
-        prev.map((r) =>
-          r.candidate_id === candidateId
-            ? {
-                ...r,
-                shortlist_status: r.shortlist_status === "REVEALED" ? "REVEALED" : "SHORTLISTED",
-                jd_prep_unlocked: true,
-              }
-            : r,
-        ),
+      queryClient.setQueryData<{ vacancy: VacancyRecord | null; rows: RankedCandidateRow[] }>(
+        ["rankings", vacancyId],
+        (prev) => {
+          if (!prev) return prev;
+          return {
+            ...prev,
+            rows: prev.rows.map((r) =>
+              r.candidate_id === candidateId
+                ? {
+                    ...r,
+                    shortlist_status:
+                      r.shortlist_status === "REVEALED" ? "REVEALED" : "SHORTLISTED",
+                    jd_prep_unlocked: true,
+                  }
+                : r,
+            ),
+          };
+        },
       );
       setEvidence((prev) =>
         prev && prev.candidate.candidate_id === candidateId
@@ -184,6 +194,7 @@ function RankingsPage() {
   };
 
   const openContact = async (row: RankedCandidateRow) => {
+    if (!validVacancyId || !isValidId(row.candidate_id)) return;
     const reqId = ++contactReqIdRef.current;
     setContactHandle(row.public_handle);
     setContactOpen(true);
@@ -221,6 +232,22 @@ function RankingsPage() {
       });
     }, 60);
   };
+
+  if (!validVacancyId) {
+    return (
+      <div className="mx-auto max-w-lg rounded-2xl border border-border bg-card p-8 text-center space-y-4">
+        <AlertCircle className="mx-auto h-8 w-8 text-destructive" />
+        <h1 className="text-lg font-semibold">Invalid vacancy link</h1>
+        <p className="text-sm text-muted-foreground">
+          This rankings URL is missing a valid vacancy ID. Return to your open vacancies list to
+          pick a vacancy.
+        </p>
+        <Button asChild variant="outline">
+          <Link to="/recruiter">Back to Open Vacancies</Link>
+        </Button>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

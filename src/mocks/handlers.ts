@@ -29,10 +29,8 @@ import type {
 } from "@/types/api";
 
 const sessions = new Map<string, AssessmentSessionState>();
-const vacancies = new Map<string, VacancyRecord>([[DEMO_VACANCY.vacancy_id, DEMO_VACANCY]]);
-const rankings = new Map<string, RankedCandidateRow[]>([
-  [DEMO_VACANCY.vacancy_id, [...DEMO_RANKED_ROWS]],
-]);
+const vacancies = new Map<string, VacancyRecord>([[DEMO_VACANCY.id, DEMO_VACANCY]]);
+const rankings = new Map<string, RankedCandidateRow[]>([[DEMO_VACANCY.id, [...DEMO_RANKED_ROWS]]]);
 let invites: CandidateInviteItem[] = [...DEMO_INVITES];
 
 function json(status: number, data: unknown): Response {
@@ -181,6 +179,7 @@ export async function mockFetch(input: RequestInfo | URL, init?: RequestInit): P
   if (method === "POST" && path === "/api/v1/vacancies") {
     const id = `vac_${Date.now().toString(36)}`;
     const record: VacancyRecord = {
+      id,
       vacancy_id: id,
       company_name: "Demo Engineering",
       title: String(body["title"] ?? "Backend Engineer"),

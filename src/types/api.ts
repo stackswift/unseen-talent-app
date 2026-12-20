@@ -195,11 +195,16 @@ export interface CreateVacancyRequest {
 }
 
 export interface VacancyRecord extends CreateVacancyRequest {
-  vacancy_id: string;
+  id: string;
+  vacancy_id?: string | undefined;
   company_name?: string | undefined;
   created_at: string;
   shortlisted_count?: number | undefined;
   eligible_pool_count?: number | undefined;
+}
+
+export interface VacanciesListResponse {
+  vacancies: VacancyRecord[] | null;
 }
 
 export interface RevealedContactInfo {

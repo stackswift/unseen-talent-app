@@ -1,13 +1,14 @@
+import { useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { AlertCircle, ArrowRight, FilePlus2, Loader2, Users } from "lucide-react";
-import { useEffect, useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { api, errorMessage } from "@/lib/apiClient";
 import { pageHead } from "@/lib/head";
 import { TRACK_LABELS, formatRelativeDate } from "@/lib/rubric";
-import type { VacancyRecord } from "@/types/api";
+import { isValidId, unwrapVacanciesResponse } from "@/lib/vacancies";
+import type { VacanciesListResponse } from "@/types/api";
 
 export const Route = createFileRoute("/recruiter/")({
   head: () =>
@@ -16,31 +17,19 @@ export const Route = createFileRoute("/recruiter/")({
 });
 
 function RecruiterHomePage() {
-  const [vacancies, setVacancies] = useState<VacancyRecord[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const {
+    data: vacancies = [],
+    isLoading: loading,
+    error: queryError,
+  } = useQuery({
+    queryKey: ["vacancies"],
+    queryFn: async () => {
+      const res = await api.get<VacanciesListResponse>("/api/v1/vacancies");
+      return unwrapVacanciesResponse(res);
+    },
+  });
 
-  useEffect(() => {
-    let active = true;
-    setLoading(true);
-    setError(null);
-    api
-      .get<VacancyRecord[] | { vacancies?: VacancyRecord[] }>("/api/v1/vacancies")
-      .then((res) => {
-        if (!active) return;
-        const list = Array.isArray(res) ? res : (res.vacancies ?? []);
-        setVacancies(list);
-      })
-      .catch((err: unknown) => {
-        if (active) setError(errorMessage(err, "Could not load vacancies."));
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+  const error = queryError ? errorMessage(queryError, "Could not load vacancies.") : null;
 
   return (
     <div className="space-y-8">
@@ -97,7 +86,7 @@ function RecruiterHomePage() {
         <div className="grid gap-4 md:grid-cols-2">
           {vacancies.map((vac) => (
             <article
-              key={vac.vacancy_id}
+              key={vac.id}
               className="flex flex-col justify-between gap-5 rounded-2xl border border-border bg-card p-6 hover:border-primary/40 transition-colors"
             >
               <div className="space-y-3">
@@ -130,15 +119,17 @@ function RecruiterHomePage() {
                 <span className="text-xs text-muted-foreground">
                   {vac.eligible_pool_count ?? 0} eligible · {vac.shortlisted_count ?? 0} shortlisted
                 </span>
-                <Button asChild size="sm">
-                  <Link
-                    to="/recruiter/vacancies/$vacancyId/rankings"
-                    params={{ vacancyId: vac.vacancy_id }}
-                  >
-                    View rankings
-                    <ArrowRight className="h-4 w-4" />
-                  </Link>
-                </Button>
+                {isValidId(vac.id) && (
+                  <Button asChild size="sm">
+                    <Link
+                      to="/recruiter/vacancies/$vacancyId/rankings"
+                      params={{ vacancyId: vac.id }}
+                    >
+                      View rankings
+                      <ArrowRight className="h-4 w-4" />
+                    </Link>
+                  </Button>
+                )}
               </div>
             </article>
           ))}

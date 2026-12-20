@@ -6,7 +6,7 @@ import { AppShell } from "@/components/app/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { api, errorMessage } from "@/lib/apiClient";
+import { ApiError, api, errorMessage } from "@/lib/apiClient";
 import { pageHead } from "@/lib/head";
 import { homePathForRole, useAuthStore } from "@/stores/authStore";
 import type { AuthSession, RegisterRequest } from "@/types/api";
@@ -42,11 +42,13 @@ function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [consent, setConsent] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [conflictEmail, setConflictEmail] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError(null);
+    setConflictEmail(null);
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       setError("Enter a valid email address.");
@@ -92,7 +94,13 @@ function RegisterPage() {
       setSession(res);
       void navigate({ to: homePathForRole(res.role) });
     } catch (err) {
-      setError(errorMessage(err, "Could not create account. Please try again."));
+      if (err instanceof ApiError && err.status === 409) {
+        const trimmedEmail = email.trim();
+        setConflictEmail(trimmedEmail);
+        setError("An account with this email already exists. Please sign in instead.");
+      } else {
+        setError(errorMessage(err, "Could not create account. Please try again."));
+      }
     } finally {
       setSubmitting(false);
     }
@@ -115,7 +123,18 @@ function RegisterPage() {
               className="mt-5 flex items-start gap-2.5 rounded-lg border border-destructive/30 bg-destructive/10 px-3.5 py-2.5 text-sm text-destructive"
             >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-              <span>{error}</span>
+              <div className="space-y-1.5">
+                <p>{error}</p>
+                {conflictEmail && (
+                  <Link
+                    to="/login"
+                    search={{ email: conflictEmail }}
+                    className="inline-flex items-center font-medium text-primary underline underline-offset-4"
+                  >
+                    Sign in with {conflictEmail} →
+                  </Link>
+                )}
+              </div>
             </div>
           )}
 
