@@ -1,6 +1,6 @@
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { AlertCircle, Building2, Eye, EyeOff, Loader2, ShieldCheck, UserRound } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
 import { AppShell } from "@/components/app/AppShell";
 import { Button } from "@/components/ui/button";
@@ -27,6 +27,13 @@ function RegisterPage() {
   const setSession = useAuthStore((s) => s.setSession);
 
   const [role, setRole] = useState<"CANDIDATE" | "RECRUITER">(search.role ?? "CANDIDATE");
+
+  useEffect(() => {
+    if (search.role) {
+      const nextRole = search.role;
+      setRole((prev) => (prev !== nextRole ? nextRole : prev));
+    }
+  }, [search.role]);
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
   const [companyName, setCompanyName] = useState("");

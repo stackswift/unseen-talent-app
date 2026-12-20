@@ -245,7 +245,7 @@ function OnboardingPage() {
                   <p className="text-xs text-muted-foreground">
                     Experience band:{" "}
                     <span className="font-mono font-medium text-foreground">
-                      {profile.blinded_claims_json.experience_band.replaceAll("_", " ")}
+                      {(profile.blinded_claims_json?.experience_band ?? "").replaceAll("_", " ")}
                     </span>{" "}
                     · Scrubber {profile.scrubber_version}
                   </p>
@@ -253,17 +253,17 @@ function OnboardingPage() {
 
                 <Badge variant="secondary" className="gap-1.5 text-xs">
                   <CheckCircle2 className="h-3.5 w-3.5 text-primary" />
-                  {profile.blinded_claims_json.redacted_entity_count} identifiers redacted
+                  {profile.blinded_claims_json?.redacted_entity_count ?? 0} identifiers redacted
                 </Badge>
               </div>
 
-              {profile.extracted_skills.length > 0 && (
+              {(profile.extracted_skills ?? []).length > 0 && (
                 <div className="space-y-2">
                   <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                     Extracted Technical Claims
                   </h3>
                   <div className="flex flex-wrap gap-1.5">
-                    {profile.extracted_skills.map((skill) => (
+                    {(profile.extracted_skills ?? []).map((skill) => (
                       <Badge key={skill} variant="outline" className="bg-secondary/40 text-xs">
                         {skill}
                       </Badge>
@@ -274,15 +274,15 @@ function OnboardingPage() {
 
               <div className="space-y-3">
                 <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Scrubbed Project Claims ({profile.blinded_claims_json.projects.length})
+                  Scrubbed Project Claims ({(profile.blinded_claims_json?.projects ?? []).length})
                 </h3>
-                {profile.blinded_claims_json.projects.length === 0 ? (
+                {(profile.blinded_claims_json?.projects ?? []).length === 0 ? (
                   <p className="text-sm text-muted-foreground">
                     No project entries extracted yet. You can still start the technical interview.
                   </p>
                 ) : (
                   <div className="space-y-3">
-                    {profile.blinded_claims_json.projects.map((proj, idx) => (
+                    {(profile.blinded_claims_json?.projects ?? []).map((proj, idx) => (
                       <div
                         key={`${proj.project_label}-${idx}`}
                         className="rounded-xl border border-border bg-secondary/35 p-4 space-y-2"
@@ -293,9 +293,9 @@ function OnboardingPage() {
                         <p className="text-xs leading-relaxed text-foreground/85">
                           {proj.architecture_summary}
                         </p>
-                        {proj.claimed_technologies.length > 0 && (
+                        {(proj.claimed_technologies ?? []).length > 0 && (
                           <div className="flex flex-wrap gap-1.5 pt-1">
-                            {proj.claimed_technologies.map((tech) => (
+                            {(proj.claimed_technologies ?? []).map((tech) => (
                               <span
                                 key={tech}
                                 className="rounded bg-card px-2 py-0.5 font-mono text-[11px] border border-border text-muted-foreground"

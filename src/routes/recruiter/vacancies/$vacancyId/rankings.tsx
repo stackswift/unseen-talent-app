@@ -12,7 +12,7 @@ import {
   ShieldCheck,
   UserCheck,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { HighlightedAnswer, SafeMarkdown } from "@/components/app/SafeMarkdown";
@@ -82,10 +82,22 @@ function RankingsPage() {
   const [contactHandle, setContactHandle] = useState("");
   const [contactInfo, setContactInfo] = useState<RevealedContactInfo | null>(null);
 
+  const evidenceReqIdRef = useRef(0);
+  const contactReqIdRef = useRef(0);
+  const scrollTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  useEffect(() => {
+    return () => {
+      clearTimeout(scrollTimerRef.current);
+    };
+  }, []);
+
   useEffect(() => {
     let active = true;
     setLoading(true);
     setError(null);
+    setVacancy(null);
+    setRows([]);
     api
       .get<{
         vacancy?: VacancyRecord;
@@ -109,6 +121,7 @@ function RankingsPage() {
   }, [vacancyId]);
 
   const openEvidence = async (row: RankedCandidateRow) => {
+    const reqId = ++evidenceReqIdRef.current;
     setDrawerOpen(true);
     setDrawerTab("rubric");
     setHighlightTurn(null);
@@ -119,12 +132,14 @@ function RankingsPage() {
       const bundle = await api.get<CandidateEvidenceBundle>(
         `/api/v1/vacancies/${encodeURIComponent(vacancyId)}/candidates/${encodeURIComponent(row.candidate_id)}/evidence`,
       );
+      if (evidenceReqIdRef.current !== reqId) return;
       setEvidence(bundle);
     } catch (err) {
+      if (evidenceReqIdRef.current !== reqId) return;
       toast.error(errorMessage(err, "Could not load candidate evidence bundle."));
       setDrawerOpen(false);
     } finally {
-      setEvidenceLoading(false);
+      if (evidenceReqIdRef.current === reqId) setEvidenceLoading(false);
     }
   };
 
@@ -169,10 +184,12 @@ function RankingsPage() {
   };
 
   const openContact = async (row: RankedCandidateRow) => {
+    const reqId = ++contactReqIdRef.current;
     setContactHandle(row.public_handle);
     setContactOpen(true);
     if (row.revealed_contact) {
       setContactInfo(row.revealed_contact);
+      setContactLoading(false);
       return;
     }
     setContactInfo(null);
@@ -181,12 +198,14 @@ function RankingsPage() {
       const res = await api.get<RevealedContactInfo>(
         `/api/v1/reveals/${encodeURIComponent(row.candidate_id)}/contact?vacancy_id=${encodeURIComponent(vacancyId)}`,
       );
+      if (contactReqIdRef.current !== reqId) return;
       setContactInfo(res);
     } catch (err) {
+      if (contactReqIdRef.current !== reqId) return;
       toast.error(errorMessage(err, "Could not fetch revealed contact details."));
       setContactOpen(false);
     } finally {
-      setContactLoading(false);
+      if (contactReqIdRef.current === reqId) setContactLoading(false);
     }
   };
 
@@ -194,7 +213,8 @@ function RankingsPage() {
     setHighlightTurn(turnIndex);
     setHighlightQuote(quote);
     setDrawerTab("transcript");
-    setTimeout(() => {
+    clearTimeout(scrollTimerRef.current);
+    scrollTimerRef.current = setTimeout(() => {
       document.getElementById(`drawer-turn-${turnIndex}`)?.scrollIntoView({
         behavior: "smooth",
         block: "center",
@@ -325,7 +345,7 @@ function RankingsPage() {
                               className="rounded bg-secondary px-1.5 py-0.5"
                               title={DIMENSION_LABELS[d]}
                             >
-                              {DIMENSION_SHORT_LABELS[d]}:{row.dimension_scores[d]}
+                              {DIMENSION_SHORT_LABELS[d]}:{row.dimension_scores?.[d] ?? 0}
                             </span>
                           ))}
                         </div>
@@ -333,10 +353,10 @@ function RankingsPage() {
                     </td>
                     <td className="px-4 py-3.5">
                       <div className="flex flex-wrap gap-1 max-w-[200px]">
-                        {row.verified_must_haves.length === 0 ? (
+                        {(row.verified_must_haves ?? []).length === 0 ? (
                           <span className="text-xs text-muted-foreground">—</span>
                         ) : (
-                          row.verified_must_haves.map((skill) => (
+                          (row.verified_must_haves ?? []).map((skill) => (
                             <Badge key={skill} variant="secondary" className="text-[11px]">
                               {skill}
                             </Badge>
@@ -426,7 +446,7 @@ function RankingsPage() {
                 </TabsList>
 
                 <TabsContent value="rubric" className="space-y-3">
-                  {evidence.scorecard.evaluations.map((ev) => (
+                  {(evidence.scorecard?.evaluations ?? []).map((ev) => (
                     <article
                       key={ev.dimension}
                       className="rounded-xl border border-border bg-secondary/25 p-4 space-y-2.5"
@@ -461,7 +481,7 @@ function RankingsPage() {
                 </TabsContent>
 
                 <TabsContent value="transcript" className="space-y-3">
-                  {evidence.transcript.map((turn) => {
+                  {(evidence.transcript ?? []).map((turn) => {
                     const isActive = highlightTurn === turn.turn_index;
                     return (
                       <article
@@ -497,25 +517,24 @@ function RankingsPage() {
                   <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                     <Badge variant="secondary" className="gap-1">
                       <CheckCircle2 className="h-3 w-3 text-primary" />
-                      {evidence.blind_profile.blinded_claims_json.redacted_entity_count} identifiers
-                      redacted
+                      {evidence.blind_profile?.blinded_claims_json?.redacted_entity_count ?? 0}{" "}
+                      identifiers redacted
                     </Badge>
                     <span>
                       Experience:{" "}
-                      {evidence.blind_profile.blinded_claims_json.experience_band.replaceAll(
-                        "_",
-                        " ",
-                      )}
+                      {(
+                        evidence.blind_profile?.blinded_claims_json?.experience_band ?? ""
+                      ).replaceAll("_", " ")}
                     </span>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
-                    {evidence.blind_profile.extracted_skills.map((skill) => (
+                    {(evidence.blind_profile?.extracted_skills ?? []).map((skill) => (
                       <Badge key={skill} variant="outline" className="text-xs">
                         {skill}
                       </Badge>
                     ))}
                   </div>
-                  {evidence.blind_profile.blinded_claims_json.projects.map((p, idx) => (
+                  {(evidence.blind_profile?.blinded_claims_json?.projects ?? []).map((p, idx) => (
                     <div
                       key={`${p.project_label}-${idx}`}
                       className="rounded-xl border border-border bg-secondary/30 p-4 space-y-1.5"

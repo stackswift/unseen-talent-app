@@ -38,23 +38,26 @@ function InvitesPage() {
   const [selected, setSelected] = useState<CandidateInviteItem | null>(null);
   const [consenting, setConsenting] = useState(false);
 
-  const loadInvites = () => {
+  useEffect(() => {
+    let active = true;
     setLoading(true);
     setError(null);
     api
       .get<CandidateInviteItem[] | { invites?: CandidateInviteItem[] }>("/api/v1/reveals/invites")
       .then((res) => {
+        if (!active) return;
         const list = Array.isArray(res) ? res : (res.invites ?? []);
         setInvites(list);
       })
       .catch((err: unknown) => {
-        setError(errorMessage(err, "Could not load shortlist invites."));
+        if (active) setError(errorMessage(err, "Could not load shortlist invites."));
       })
-      .finally(() => setLoading(false));
-  };
-
-  useEffect(() => {
-    loadInvites();
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleConsentReveal = async () => {

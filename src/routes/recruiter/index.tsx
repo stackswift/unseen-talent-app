@@ -23,6 +23,7 @@ function RecruiterHomePage() {
   useEffect(() => {
     let active = true;
     setLoading(true);
+    setError(null);
     api
       .get<VacancyRecord[] | { vacancies?: VacancyRecord[] }>("/api/v1/vacancies")
       .then((res) => {
@@ -114,9 +115,9 @@ function RecruiterHomePage() {
                   {vac.blind_jd_summary}
                 </p>
 
-                {vac.must_have_skills.length > 0 && (
+                {(vac.must_have_skills ?? []).length > 0 && (
                   <div className="flex flex-wrap gap-1.5">
-                    {vac.must_have_skills.map((skill) => (
+                    {(vac.must_have_skills ?? []).map((skill) => (
                       <Badge key={skill} variant="secondary" className="text-xs">
                         {skill}
                       </Badge>

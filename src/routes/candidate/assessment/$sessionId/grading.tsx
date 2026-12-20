@@ -25,6 +25,11 @@ function GradingWaitingRoomPage() {
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
+    let redirectTimer: ReturnType<typeof setTimeout> | undefined;
+    setFailed(false);
+    setCurrentStage("GRADING_QUEUED");
+    setMessage("Transcript sealed & queued for blind evaluation…");
+
     const unsubscribe = subscribeToAssessmentEvents(sessionId, {
       onTransportChange: setTransport,
       onEvent: (evt) => {
@@ -35,7 +40,8 @@ function GradingWaitingRoomPage() {
           return;
         }
         if (evt.stage === "COMPLETED") {
-          setTimeout(() => {
+          clearTimeout(redirectTimer);
+          redirectTimer = setTimeout(() => {
             void navigate({
               to: "/candidate/report/$sessionId",
               params: { sessionId },
@@ -44,7 +50,10 @@ function GradingWaitingRoomPage() {
         }
       },
     });
-    return unsubscribe;
+    return () => {
+      clearTimeout(redirectTimer);
+      unsubscribe();
+    };
   }, [sessionId, navigate]);
 
   const activeIdx = GRADING_STAGE_ORDER.findIndex((s) => s.stage === currentStage);

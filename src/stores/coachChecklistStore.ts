@@ -1,6 +1,8 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
+export const EMPTY_TASKS: readonly string[] = Object.freeze([]);
+
 interface CoachChecklistState {
   /** sessionId -> completed task ids */
   done: Record<string, string[]>;
@@ -20,6 +22,6 @@ export const useCoachChecklistStore = create<CoachChecklistState>()(
           return { done: { ...s.done, [sessionId]: next } };
         }),
     }),
-    { name: "unseen_coach_checklist" },
+    { name: "unseen_coach_checklist", partialize: (s) => ({ done: s.done }) },
   ),
 );

@@ -71,10 +71,14 @@ function NewVacancyPage() {
       );
       const created = "vacancy" in res && res.vacancy ? res.vacancy : (res as VacancyRecord);
       toast.success("Vacancy published and rankings initialized.");
-      void navigate({
-        to: "/recruiter/vacancies/$vacancyId/rankings",
-        params: { vacancyId: created.vacancy_id },
-      });
+      if (created?.vacancy_id) {
+        void navigate({
+          to: "/recruiter/vacancies/$vacancyId/rankings",
+          params: { vacancyId: created.vacancy_id },
+        });
+      } else {
+        void navigate({ to: "/recruiter" });
+      }
     } catch (err) {
       setError(errorMessage(err, "Failed to publish vacancy."));
     } finally {

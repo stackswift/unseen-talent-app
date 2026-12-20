@@ -143,17 +143,29 @@ export async function mockFetch(input: RequestInfo | URL, init?: RequestInit): P
   const eventsMatch = /^\/api\/v1\/assessments\/([^/]+)\/events$/.exec(path);
   if (method === "GET" && eventsMatch?.[1]) {
     const enc = new TextEncoder();
+    let cancelled = false;
+    const timers: ReturnType<typeof setTimeout>[] = [];
     const stream = new ReadableStream<Uint8Array>({
       start(controller) {
         const stages = ["GRADING_QUEUED", "SCORING_RUBRIC", "VERIFYING_EVIDENCE", "COMPLETED"];
         stages.forEach((stage, i) => {
-          setTimeout(() => {
-            controller.enqueue(
-              enc.encode(`data: ${JSON.stringify({ stage, message: `Stage: ${stage}` })}\n\n`),
-            );
-            if (i === stages.length - 1) controller.close();
+          const timer = setTimeout(() => {
+            if (cancelled) return;
+            try {
+              controller.enqueue(
+                enc.encode(`data: ${JSON.stringify({ stage, message: `Stage: ${stage}` })}\n\n`),
+              );
+              if (i === stages.length - 1) controller.close();
+            } catch {
+              cancelled = true;
+            }
           }, i * 600);
+          timers.push(timer);
         });
+      },
+      cancel() {
+        cancelled = true;
+        timers.forEach(clearTimeout);
       },
     });
     return new Response(stream, {

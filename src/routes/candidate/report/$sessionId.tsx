@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { api, errorMessage } from "@/lib/apiClient";
 import { pageHead } from "@/lib/head";
 import { DIMENSION_LABELS, TRACK_LABELS, scoreLabel } from "@/lib/rubric";
-import { useCoachChecklistStore } from "@/stores/coachChecklistStore";
+import { EMPTY_TASKS, useCoachChecklistStore } from "@/stores/coachChecklistStore";
 import type { ScorecardReportResponse } from "@/types/api";
 
 export const Route = createFileRoute("/candidate/report/$sessionId")({
@@ -25,12 +25,16 @@ function ScorecardPage() {
   const [activeTurn, setActiveTurn] = useState<number | null>(null);
   const [activeQuote, setActiveQuote] = useState<string | undefined>(undefined);
 
-  const doneIds = useCoachChecklistStore((s) => s.done[sessionId] ?? []);
+  const doneIds = useCoachChecklistStore((s) => s.done[sessionId] ?? EMPTY_TASKS);
   const toggleTask = useCoachChecklistStore((s) => s.toggle);
 
   useEffect(() => {
     let active = true;
     setLoading(true);
+    setError(null);
+    setReport(null);
+    setActiveTurn(null);
+    setActiveQuote(undefined);
     api
       .get<ScorecardReportResponse>(`/api/v1/assessments/${encodeURIComponent(sessionId)}/report`)
       .then((res) => {
@@ -88,6 +92,10 @@ function ScorecardPage() {
   }
 
   const turns = report.turns ?? [];
+  const verifiedSkills = report.verified_skills ?? [];
+  const evaluations = report.evaluations ?? [];
+  const priorityGaps = report.coaching_plan?.priority_gaps ?? [];
+  const mockDrills = report.coaching_plan?.mock_drill_questions ?? [];
 
   return (
     <div className="space-y-8">
@@ -101,7 +109,7 @@ function ScorecardPage() {
                 {report.public_handle}
               </Badge>
               <Badge className="bg-primary text-primary-foreground text-xs">
-                {TRACK_LABELS[report.role_track]}
+                {TRACK_LABELS[report.role_track] ?? report.role_track}
               </Badge>
             </div>
             <h1 className="text-3xl font-semibold tracking-tight">Verified Technical Scorecard</h1>
@@ -122,9 +130,9 @@ function ScorecardPage() {
           </div>
         </div>
 
-        {report.verified_skills.length > 0 && (
+        {verifiedSkills.length > 0 && (
           <div className="mt-6 flex flex-wrap gap-2 border-t border-border pt-5">
-            {report.verified_skills.map((s) => (
+            {verifiedSkills.map((s) => (
               <Badge key={s.skill_tag} variant="secondary" className="gap-1.5 text-xs py-1 px-2.5">
                 <CheckCircle2 className="h-3.5 w-3.5 text-primary" />
                 {s.skill_tag} · {s.verified_level}/3
@@ -138,14 +146,16 @@ function ScorecardPage() {
       <section className="space-y-4">
         <h2 className="text-xl font-semibold tracking-tight">Four-Dimension Rubric Evidence</h2>
         <div className="grid gap-4 md:grid-cols-2">
-          {report.evaluations.map((ev) => (
+          {evaluations.map((ev) => (
             <article
               key={ev.dimension}
               className="flex flex-col justify-between gap-4 rounded-2xl border border-border bg-card p-5"
             >
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-base font-semibold">{DIMENSION_LABELS[ev.dimension]}</h3>
+                  <h3 className="text-base font-semibold">
+                    {DIMENSION_LABELS[ev.dimension] ?? ev.dimension}
+                  </h3>
                   <Badge
                     variant={ev.score >= 2 ? "default" : "outline"}
                     className="font-mono text-xs"
@@ -198,18 +208,20 @@ function ScorecardPage() {
       <section className="rounded-2xl border border-border bg-card p-6 space-y-6">
         <div className="space-y-1.5">
           <h2 className="text-xl font-semibold tracking-tight">Personalized Coaching Roadmap</h2>
-          <p className="text-sm text-muted-foreground">
-            {report.coaching_plan.summary_encouragement}
-          </p>
+          {report.coaching_plan?.summary_encouragement && (
+            <p className="text-sm text-muted-foreground">
+              {report.coaching_plan.summary_encouragement}
+            </p>
+          )}
         </div>
 
-        {report.coaching_plan.priority_gaps.length > 0 && (
+        {priorityGaps.length > 0 && (
           <div className="space-y-3">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               Priority Practice Tasks
             </h3>
             <div className="space-y-3">
-              {report.coaching_plan.priority_gaps.map((gap, idx) => {
+              {priorityGaps.map((gap, idx) => {
                 const taskId = `${gap.target_dimension}-${idx}`;
                 const checked = doneIds.includes(taskId);
                 return (
@@ -237,7 +249,8 @@ function ScorecardPage() {
                           {gap.concrete_practice_task}
                         </span>
                         <Badge variant="outline" className="font-mono text-[11px]">
-                          ~{gap.estimated_hours}h · {DIMENSION_LABELS[gap.target_dimension]}
+                          ~{gap.estimated_hours}h ·{" "}
+                          {DIMENSION_LABELS[gap.target_dimension] ?? gap.target_dimension}
                         </Badge>
                       </div>
                       <p className="text-xs text-muted-foreground">
@@ -254,13 +267,13 @@ function ScorecardPage() {
           </div>
         )}
 
-        {report.coaching_plan.mock_drill_questions.length > 0 && (
+        {mockDrills.length > 0 && (
           <div className="space-y-2.5 border-t border-border pt-5">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               Follow-Up Mock Drills
             </h3>
             <ul className="space-y-2 text-sm">
-              {report.coaching_plan.mock_drill_questions.map((q, idx) => (
+              {mockDrills.map((q, idx) => (
                 <li
                   key={idx}
                   className="rounded-lg border border-border bg-secondary/35 px-4 py-3 text-foreground/90"
@@ -292,7 +305,8 @@ function ScorecardPage() {
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-mono text-xs font-semibold uppercase tracking-wider text-primary">
-                      Turn #{turn.turn_index} · {DIMENSION_LABELS[turn.target_dimension]}
+                      Turn #{turn.turn_index} ·{" "}
+                      {DIMENSION_LABELS[turn.target_dimension] ?? turn.target_dimension}
                     </span>
                     <Badge variant="outline" className="font-mono text-[11px]">
                       L{turn.difficulty_level}

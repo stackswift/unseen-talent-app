@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { AlertCircle, CheckCircle2, CloudOff, Loader2, Send, Wifi } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { SafeMarkdown } from "@/components/app/SafeMarkdown";
@@ -49,18 +49,25 @@ function InterviewRoomPage() {
   const pasteCountRef = useRef<number>(0);
   const blurCountRef = useRef<number>(0);
   const syncTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const latestDraftRef = useRef<{ turnIndex: number | null; answer: string }>({
+    turnIndex: null,
+    answer: "",
+  });
 
-  const activeTurn = session?.turns.find((t) => t.answer_text === null) ?? null;
-  const completedTurns = session?.turns.filter((t) => t.answer_text !== null) ?? [];
+  const turns = session?.turns ?? [];
+  const activeTurn = turns.find((t) => t.answer_text === null) ?? null;
+  const completedTurns = turns.filter((t) => t.answer_text !== null);
 
   useEffect(() => {
     let active = true;
     setLoading(true);
+    setError(null);
+    setSession(null);
     api
       .get<AssessmentSessionState>(`/api/v1/assessments/${encodeURIComponent(sessionId)}`)
       .then((res) => {
         if (!active) return;
-        if (res.status === "GRADING_QUEUED") {
+        if (res.status === "GRADING_QUEUED" || res.status === "FAILED") {
           void navigate({
             to: "/candidate/assessment/$sessionId/grading",
             params: { sessionId },
@@ -72,6 +79,10 @@ function InterviewRoomPage() {
             to: "/candidate/report/$sessionId",
             params: { sessionId },
           });
+          return;
+        }
+        if (res.status === "EXPIRED") {
+          setError("This assessment session has expired. Please start a new session.");
           return;
         }
         setSession(res);
@@ -93,7 +104,8 @@ function InterviewRoomPage() {
     if (!session || !activeTurn) return;
     const store = getDraftStore(session.session_id, activeTurn.turn_index);
     const local = store.getState();
-    const serverTime = session.draft_updated_at ? Date.parse(session.draft_updated_at) : 0;
+    const rawServerTime = session.draft_updated_at ? Date.parse(session.draft_updated_at) : 0;
+    const serverTime = Number.isFinite(rawServerTime) ? rawServerTime : 0;
 
     if (local.updatedAt > serverTime && local.text) {
       setAnswer(local.text);
@@ -113,15 +125,45 @@ function InterviewRoomPage() {
     blurCountRef.current = 0;
   }, [session, activeTurn?.turn_index]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Track tab blur passively
+  const flushDraft = useCallback(
+    async (turnIndex: number, text: string) => {
+      if (!navigator.onLine) {
+        setSyncState("offline");
+        return;
+      }
+      const store = getDraftStore(sessionId, turnIndex);
+      const updatedAt = store.getState().updatedAt || Date.now();
+      setSyncState("saving");
+      try {
+        const payload: SaveDraftRequest = {
+          turn_index: turnIndex,
+          draft_text: text,
+          client_updated_at: new Date(updatedAt).toISOString(),
+        };
+        await api.put(`/api/v1/assessments/${encodeURIComponent(sessionId)}/draft`, payload);
+        store.getState().markSynced(updatedAt);
+        setSyncState("saved");
+      } catch {
+        setSyncState(navigator.onLine ? "idle" : "offline");
+      }
+    },
+    [sessionId],
+  );
+
+  useEffect(() => {
+    latestDraftRef.current = { turnIndex: activeTurn?.turn_index ?? null, answer };
+  }, [activeTurn?.turn_index, answer]);
+
+  // Track tab blur passively and sync draft when coming back online
   useEffect(() => {
     const onBlur = () => {
       blurCountRef.current += 1;
     };
     const onOffline = () => setSyncState("offline");
     const onOnline = () => {
-      if (activeTurn && answer.trim()) {
-        void flushDraft(activeTurn.turn_index, answer);
+      const { turnIndex, answer: currentAnswer } = latestDraftRef.current;
+      if (turnIndex !== null && currentAnswer.trim()) {
+        void flushDraft(turnIndex, currentAnswer);
       } else {
         setSyncState("idle");
       }
@@ -133,31 +175,15 @@ function InterviewRoomPage() {
       window.removeEventListener("blur", onBlur);
       window.removeEventListener("offline", onOffline);
       window.removeEventListener("online", onOnline);
+    };
+  }, [flushDraft]);
+
+  // Cancel any pending debounced draft sync only on turn/session change or unmount
+  useEffect(() => {
+    return () => {
       clearTimeout(syncTimerRef.current);
     };
-  });
-
-  const flushDraft = async (turnIndex: number, text: string) => {
-    if (!navigator.onLine) {
-      setSyncState("offline");
-      return;
-    }
-    const store = getDraftStore(sessionId, turnIndex);
-    const updatedAt = store.getState().updatedAt || Date.now();
-    setSyncState("saving");
-    try {
-      const payload: SaveDraftRequest = {
-        turn_index: turnIndex,
-        draft_text: text,
-        client_updated_at: new Date(updatedAt).toISOString(),
-      };
-      await api.put(`/api/v1/assessments/${encodeURIComponent(sessionId)}/draft`, payload);
-      store.getState().markSynced(updatedAt);
-      setSyncState("saved");
-    } catch {
-      setSyncState(navigator.onLine ? "idle" : "offline");
-    }
-  };
+  }, [sessionId, activeTurn?.turn_index]);
 
   const handleAnswerChange = (val: string) => {
     setAnswer(val);
@@ -226,6 +252,7 @@ function InterviewRoomPage() {
           current_turn: res.next_turn.turn_index,
           turns: [...updatedTurns, res.next_turn],
           draft_answer: "",
+          draft_updated_at: undefined,
         };
       });
       setAnswer("");

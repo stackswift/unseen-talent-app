@@ -10,7 +10,7 @@ interface SafeMarkdownProps {
  * and inline `code`) purely as React elements — zero `dangerouslySetInnerHTML`.
  */
 export function SafeMarkdown({ text, className }: SafeMarkdownProps) {
-  const segments = text.split(/(```[\s\S]*?```)/g);
+  const segments = (text ?? "").split(/(```[\s\S]*?```)/g);
 
   return (
     <div className={`space-y-3 text-sm leading-relaxed ${className ?? ""}`}>
@@ -98,35 +98,38 @@ export function HighlightedAnswer({
   answer: string;
   highlightQuote?: string | undefined;
 }) {
+  const safeAnswer = answer ?? "";
   const quote = highlightQuote?.trim() ?? "";
   if (!quote) {
     return (
-      <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground/90">{answer}</p>
+      <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground/90">{safeAnswer}</p>
     );
   }
 
-  const idx = answer.indexOf(quote);
+  const idx = safeAnswer.indexOf(quote);
   if (idx === -1) {
-    const lowerIdx = answer.toLowerCase().indexOf(quote.toLowerCase());
+    const lowerIdx = safeAnswer.toLowerCase().indexOf(quote.toLowerCase());
     if (lowerIdx === -1) {
       return (
-        <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground/90">{answer}</p>
+        <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground/90">
+          {safeAnswer}
+        </p>
       );
     }
     return (
       <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground/90">
-        {answer.slice(0, lowerIdx)}
-        <mark className="evidence-mark">{answer.slice(lowerIdx, lowerIdx + quote.length)}</mark>
-        {answer.slice(lowerIdx + quote.length)}
+        {safeAnswer.slice(0, lowerIdx)}
+        <mark className="evidence-mark">{safeAnswer.slice(lowerIdx, lowerIdx + quote.length)}</mark>
+        {safeAnswer.slice(lowerIdx + quote.length)}
       </p>
     );
   }
 
   return (
     <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground/90">
-      {answer.slice(0, idx)}
-      <mark className="evidence-mark">{answer.slice(idx, idx + quote.length)}</mark>
-      {answer.slice(idx + quote.length)}
+      {safeAnswer.slice(0, idx)}
+      <mark className="evidence-mark">{safeAnswer.slice(idx, idx + quote.length)}</mark>
+      {safeAnswer.slice(idx + quote.length)}
     </p>
   );
 }

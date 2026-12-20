@@ -31,6 +31,9 @@ function JdPrepPage() {
     let active = true;
     setLoading(true);
     setError(null);
+    setPack(null);
+    setDrafts({});
+    setFeedback({});
 
     api
       .get<JdMockPrepPack>(`/api/v1/prep/${encodeURIComponent(vacancyId)}`)
@@ -126,7 +129,7 @@ function JdPrepPage() {
           <p className="max-w-2xl text-sm text-muted-foreground">{pack.blind_jd_summary}</p>
         </div>
         <div className="flex flex-wrap gap-1.5">
-          {pack.focus_skills.map((skill) => (
+          {(pack.focus_skills ?? []).map((skill) => (
             <Badge key={skill} variant="secondary" className="text-xs">
               {skill}
             </Badge>
@@ -135,7 +138,7 @@ function JdPrepPage() {
       </div>
 
       <div className="space-y-6">
-        {pack.prompts.map((prompt, idx) => {
+        {(pack.prompts ?? []).map((prompt, idx) => {
           const fb = feedback[prompt.prompt_id];
           const text = drafts[prompt.prompt_id] ?? "";
           return (
@@ -189,9 +192,9 @@ function JdPrepPage() {
                       Band {fb.estimated_band}/3 · {scoreLabel(fb.estimated_band)}
                     </Badge>
                   </div>
-                  {fb.strengths_noted.length > 0 && (
+                  {(fb.strengths_noted ?? []).length > 0 && (
                     <ul className="space-y-1 text-foreground/90">
-                      {fb.strengths_noted.map((s, i) => (
+                      {(fb.strengths_noted ?? []).map((s, i) => (
                         <li key={i} className="flex items-start gap-1.5">
                           <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
                           <span>{s}</span>
@@ -199,11 +202,11 @@ function JdPrepPage() {
                       ))}
                     </ul>
                   )}
-                  {fb.missing_mechanisms.length > 0 && (
+                  {(fb.missing_mechanisms ?? []).length > 0 && (
                     <div className="space-y-1 text-muted-foreground">
                       <p className="font-semibold text-foreground">To strengthen:</p>
                       <ul className="list-disc pl-4 space-y-0.5">
-                        {fb.missing_mechanisms.map((m, i) => (
+                        {(fb.missing_mechanisms ?? []).map((m, i) => (
                           <li key={i}>{m}</li>
                         ))}
                       </ul>
@@ -217,7 +220,7 @@ function JdPrepPage() {
                   What strong answers cover
                 </summary>
                 <ul className="mt-2 list-disc space-y-1 pl-5 text-muted-foreground">
-                  {prompt.what_strong_answers_cover.map((c, i) => (
+                  {(prompt.what_strong_answers_cover ?? []).map((c, i) => (
                     <li key={i}>{c}</li>
                   ))}
                 </ul>
